@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primary: #172554;
+  --color-primary-dark: #0F172A;
+  --color-primary-light: #243B70;
+  --color-accent: #F4775B;
+  --color-accent-hover: #E76549;
+  --color-accent-soft: #FFF0EB;
+  --color-background: #FFF8F0;
+  --color-surface: #FFFFFF;
+  --color-secondary-background: #F8F3EA;
+  --color-sand: #F1E9DF;
+  --color-text: #1E293B;
+  --color-secondary-text: #64748B;
+  --color-muted: #94A3B8;
+  --color-border: #E7E2DA;
+  --color-amber: #E9B44C;
+  --color-amber-soft: #FFF6DD;
+  --color-success: #16866A;
+  --color-success-bg: #E8F5EF;
+  --color-warning: #C88725;
+  --color-warning-bg: #FFF5DF;
+  --color-error: #D94F4F;
+  --color-error-bg: #FFF0F0;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-ivory text-ink;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-coral;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-coral px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-coral-hover disabled:cursor-not-allowed disabled:bg-ink-muted;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-navy/25 bg-navy-soft px-4 py-2.5 text-sm font-semibold text-navy transition-colors hover:bg-navy/10;
+  }
+
+  .btn-neutral {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-warmborder bg-white px-4 py-2.5 text-sm font-semibold text-navy transition-colors hover:bg-cream;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-danger px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-danger/90;
+  }
+
+  .card-surface {
+    @apply rounded-2xl border border-warmborder bg-white shadow-sm;
+  }
+
+  .input-field {
+    @apply w-full rounded-lg border border-warmborder bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-coral focus:outline-none focus:ring-1 focus:ring-coral;
+  }
+}
