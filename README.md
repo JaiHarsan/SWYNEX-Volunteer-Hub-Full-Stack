@@ -1,7 +1,7 @@
 
 # VolunteerHub – Community Volunteer Coordination Platform
 
-**SWYNEX Technologies Internship – Task 1: Project Architecture & Starter Repository**
+
 
 ## 1. Project Overview
 
