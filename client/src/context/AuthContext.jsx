@@ -1,5 +1,6 @@
 import { createContext, useContext, useState } from 'react';
 import { DEMO_ACCOUNTS } from '../data/mockData';
+import { logoutUserApi } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -61,13 +62,28 @@ export const AuthProvider = ({ children }) => {
     return { success: true, user: newUser };
   };
 
+  const setAuthenticatedUser = (apiUser, organization = null) => {
+    const normalizedUser = {
+      ...apiUser,
+      ...(organization ? { organizationId: organization._id, organization } : {}),
+    };
+    persistUser(normalizedUser);
+    return normalizedUser;
+  };
+
   const updateCurrentUser = (updates) => {
     if (!user) return;
     persistUser({ ...user, ...updates });
   };
 
-  const logout = () => {
-    persistUser(null);
+  const logout = async () => {
+    try {
+      await logoutUserApi();
+    } catch {
+      // Ignore network errors if logging out from offline demo mode
+    } finally {
+      persistUser(null);
+    }
   };
 
   return (
@@ -78,6 +94,7 @@ export const AuthProvider = ({ children }) => {
         loginWithDemoRole,
         loginWithEmail,
         registerDemoUser,
+        setAuthenticatedUser,
         updateCurrentUser,
         logout,
       }}

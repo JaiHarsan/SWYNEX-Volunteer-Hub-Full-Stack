@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { UserPlus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useData } from '../../context/DataContext';
 import { useToast } from '../../context/ToastContext';
+import { registerUserApi } from '../../services/api';
 
 const RegisterPage = () => {
   const [form, setForm] = useState({
@@ -18,9 +18,9 @@ const RegisterPage = () => {
     description: '',
   });
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { registerDemoUser } = useAuth();
-  const { addUserAndOptionalOrg } = useData();
+  const { setAuthenticatedUser } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -28,8 +28,9 @@ const RegisterPage = () => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setError('');
 
     if (form.name.trim().length < 2) {
@@ -59,31 +60,43 @@ const RegisterPage = () => {
       }
     }
 
-    const result = addUserAndOptionalOrg({
-      name: form.name,
-      email: form.email,
+    const payload = {
+      name: form.name.trim(),
+      email: form.email.trim(),
+      password: form.password,
       role: form.role,
-      organizationDetails:
-        form.role === 'organization'
-          ? {
-              organizationName: form.organizationName.trim(),
-              phone: form.phone.trim(),
-              address: form.address.trim(),
-              description: form.description.trim(),
-            }
-          : null,
-    });
+      ...(form.role === 'organization'
+        ? {
+            organizationName: form.organizationName.trim(),
+            phone: form.phone.trim(),
+            address: form.address.trim(),
+            description: form.description.trim(),
+          }
+        : {}),
+    };
 
-    if (!result.success) {
-      setError(result.message);
-      return;
+    setIsSubmitting(true);
+    try {
+      const response = await registerUserApi(payload);
+      const createdUser = response?.data?.user;
+      const createdOrg = response?.data?.organization || null;
+
+      setAuthenticatedUser(createdUser, createdOrg);
+      showToast('Account created successfully! Redirecting to your dashboard.');
+      navigate(
+        createdUser?.role === 'organization'
+          ? '/organization/dashboard'
+          : '/volunteer/dashboard'
+      );
+    } catch (err) {
+      const apiError =
+        err.response?.data?.errors?.[0]?.message ||
+        err.response?.data?.message ||
+        'Registration failed. Please verify the backend server is running and try again.';
+      setError(apiError);
+    } finally {
+      setIsSubmitting(false);
     }
-
-    registerDemoUser(result.user);
-    showToast('Prototype account created! Redirecting to your dashboard.');
-    navigate(
-      form.role === 'organization' ? '/organization/dashboard' : '/volunteer/dashboard'
-    );
   };
 
   return (
@@ -92,7 +105,7 @@ const RegisterPage = () => {
         <div className="text-center">
           <h1 className="text-2xl font-bold text-navy">Create your VolunteerHub account</h1>
           <p className="mt-1.5 text-sm text-ink-secondary">
-            Register as a volunteer or an organizing team (Prototype Mode).
+            Register as a volunteer or an organizing team.
           </p>
         </div>
 
@@ -266,9 +279,9 @@ const RegisterPage = () => {
             </div>
           )}
 
-          <button type="submit" className="btn-primary w-full">
+          <button type="submit" disabled={isSubmitting} className="btn-primary w-full">
             <UserPlus className="h-4 w-4" aria-hidden="true" />
-            Create Account
+            {isSubmitting ? 'Creating Account...' : 'Create Account'}
           </button>
         </form>
 

@@ -2,17 +2,17 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, LogIn, UserCheck, Building2, Shield } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useData } from '../../context/DataContext';
 import { useToast } from '../../context/ToastContext';
+import { loginUserApi } from '../../services/api';
 
 const LoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { loginWithDemoRole, loginWithEmail } = useAuth();
-  const { users } = useData();
+  const { loginWithDemoRole, setAuthenticatedUser } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -22,27 +22,38 @@ const LoginPage = () => {
     else navigate('/volunteer/dashboard');
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setError('');
 
     if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) {
       setError('Please enter a valid email address.');
       return;
     }
-    if (!password || password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (!password) {
+      setError('Password is required.');
       return;
     }
 
-    const result = loginWithEmail(email, users);
-    if (!result.success) {
-      setError(result.message);
-      return;
-    }
+    setIsSubmitting(true);
+    try {
+      const response = await loginUserApi({ email: email.trim(), password });
+      const loggedInUser = response?.data?.user;
+      const loggedInOrg = response?.data?.organization || null;
 
-    showToast(`Signed in as ${result.user.name} (${result.user.role}).`);
-    redirectByRole(result.user.role);
+      setAuthenticatedUser(loggedInUser, loggedInOrg);
+      showToast(`Signed in as ${loggedInUser.name} (${loggedInUser.role}).`);
+      redirectByRole(loggedInUser.role);
+    } catch (err) {
+      const apiError =
+        err.response?.data?.errors?.[0]?.message ||
+        err.response?.data?.message ||
+        'Sign in failed. Please verify the backend server is running and try again.';
+      setError(apiError);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleQuickDemo = (role) => {
@@ -82,7 +93,7 @@ const LoginPage = () => {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="volunteer@volunteerhub.demo"
+              placeholder="you@example.com"
               className="input-field mt-1.5"
               required
             />
@@ -98,7 +109,7 @@ const LoginPage = () => {
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter any 6+ chars for demo"
+                placeholder="Enter your password"
                 className="input-field pr-10"
                 required
               />
@@ -113,9 +124,9 @@ const LoginPage = () => {
             </div>
           </div>
 
-          <button type="submit" className="btn-primary w-full">
+          <button type="submit" disabled={isSubmitting} className="btn-primary w-full">
             <LogIn className="h-4 w-4" aria-hidden="true" />
-            Sign In
+            {isSubmitting ? 'Signing In...' : 'Sign In'}
           </button>
         </form>
 
