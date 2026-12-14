@@ -4,8 +4,8 @@ Base URL: `http://localhost:5000/api`
 
 ## Status Legend
 
-- **Implemented**: Working in Task 1.
-- **Starter**: Route, middleware, and controller contract wired; returns `501 Not Implemented` until database integration.
+- **Implemented**: Working with MongoDB persistence & validation (Task 2).
+- **Starter**: Route, middleware, and controller contract wired; returns `501 Not Implemented` until future phases.
 - **Planned**: Scheduled for future phases.
 
 ---
@@ -14,7 +14,7 @@ Base URL: `http://localhost:5000/api`
 
 ### `GET /api/health` — **Implemented**
 - **Auth**: None
-- **Purpose**: Confirms API server availability and reports MongoDB connection status.
+- **Purpose**: Confirms API server availability and reports the real Mongoose connection state (`connected`, `disconnected`, `connecting`, `disconnecting`).
 - **Example Response (`200 OK`)**:
 ```json
 {
@@ -22,87 +22,146 @@ Base URL: `http://localhost:5000/api`
   "status": "ok",
   "service": "VolunteerHub API",
   "environment": "development",
-  "database": "disconnected",
-  "timestamp": "2026-12-05T07:05:16.000Z"
+  "database": "connected",
+  "timestamp": "2026-12-14T12:30:00.000Z"
 }
 ```
 
 ---
 
-## 2. Authentication (`/api/auth`)
+## 2. Authentication (`/api/auth`) — **Implemented (Task 2)**
 
-| Method | Endpoint | Status | Auth / Role | Purpose |
-| :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Starter | Public | Register a new `volunteer` or `organization` user |
-| `POST` | `/api/auth/login` | Starter | Public | Authenticate user and set HttpOnly JWT cookie |
-| `POST` | `/api/auth/logout` | Starter | Public | Clear authentication cookie |
-| `GET` | `/api/auth/me` | Starter | Authenticated | Return current authenticated user profile |
+Rate-limited (`30` requests per 15 minutes on `/register` and `/login`) and uses `HttpOnly`, `SameSite=Lax` JWT cookies (`vh_token`) or `Authorization: Bearer <token>`.
 
-- **`POST /api/auth/register` Request Body**:
+### `POST /api/auth/register` — **Implemented**
+- **Auth**: Public
+- **Request Body**:
 ```json
 {
-  "name": "Aarav Mehta",
-  "email": "aarav@example.com",
+  "name": "GreenEarth Admin",
+  "email": "org@greenearth.org",
   "password": "StrongPassword123",
-  "role": "volunteer"
+  "role": "organization",
+  "organizationName": "GreenEarth Initiative",
+  "address": "Bengaluru, Karnataka",
+  "description": "Community environmental drives."
 }
 ```
-- **Errors**: `400 Validation failed`, `409 Email already exists`, `501 Not Implemented` (Task 1 starter).
+- **Response (`201 Created`)**: Returns `{ success: true, message: "User registered successfully", data: { user, organization } }` and sets the `vh_token` cookie.
+- **Errors**: `400 Validation failed`, `409 An account with this email already exists.`
+
+### `POST /api/auth/login` — **Implemented**
+- **Auth**: Public
+- **Request Body**:
+```json
+{
+  "email": "org@greenearth.org",
+  "password": "StrongPassword123"
+}
+```
+- **Response (`200 OK`)**: Sets `vh_token` cookie and returns `{ success: true, message: "Login successful", data: { user, organization } }`.
+- **Errors**: `400 Validation failed`, `401 Invalid email or password.`, `403 Account suspended`.
+
+### `POST /api/auth/logout` — **Implemented**
+- **Auth**: Public
+- **Response (`200 OK`)**: Clears `vh_token` cookie.
+
+### `GET /api/auth/me` — **Implemented**
+- **Auth**: Authenticated (`vh_token` cookie or Bearer token)
+- **Response (`200 OK`)**: Returns current user profile (without password hash) and linked organization if applicable.
 
 ---
 
-## 3. Users (`/api/users`)
+## 3. Events (`/api/events`) — **Implemented (Task 2 Primary Resource)**
 
-| Method | Endpoint | Status | Auth / Role | Purpose |
-| :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/users/profile` | Starter | Authenticated | Fetch user profile |
-| `PUT` | `/api/users/profile` | Starter | Authenticated | Update user profile |
-| `GET` | `/api/users/registrations` | Starter | `volunteer` | Fetch volunteer's registrations |
+### `GET /api/events` — **Implemented**
+- **Auth**: Public
+- **Query Parameters**:
+  - `page` (default `1`)
+  - `limit` (default `10`, max `50`)
+  - `category` (exact match)
+  - `location` (case-insensitive partial match)
+  - `status` (`draft`, `published`, `cancelled`, `completed`; defaults to `published`)
+  - `search` (case-insensitive match across `title`, `description`, `location`)
+- **Example Request**: `GET /api/events?page=1&limit=10&location=Coimbatore`
+- **Response (`200 OK`)**:
+```json
+{
+  "success": true,
+  "data": {
+    "events": [],
+    "pagination": {
+      "page": 1,
+      "limit": 10,
+      "total": 0,
+      "totalPages": 1
+    }
+  }
+}
+```
+
+### `GET /api/events/:id` — **Implemented**
+- **Auth**: Public
+- **Response (`200 OK`)**: `{ success: true, data: { event } }`
+- **Errors**: `400 Invalid id format`, `404 Event not found`.
+
+### `POST /api/events` — **Implemented**
+- **Auth**: Authenticated (`organization` role required)
+- **Business Rule**: Only organizations with `verificationStatus: "verified"` may set `status: "published"`. Unverified organizations may save events as `"draft"`.
+- **Example Request Body**:
+```json
+{
+  "title": "Community Clean-up Drive",
+  "description": "A community initiative to clean public spaces and sort recyclables.",
+  "category": "Environment",
+  "location": "Coimbatore",
+  "startDate": "2027-01-15T09:00:00.000Z",
+  "endDate": "2027-01-15T13:00:00.000Z",
+  "capacity": 50,
+  "status": "published"
+}
+```
+- **Response (`201 Created`)**: `{ success: true, message: "Event created successfully", data: { event } }`
+- **Validation Error (`400 Bad Request`)**:
+```json
+{
+  "success": false,
+  "message": "Validation failed",
+  "errors": [
+    { "field": "title", "message": "Event title must be at least 3 characters." }
+  ]
+}
+```
+- **Authorization Errors**: `401 Authentication required`, `403` (wrong role or unverified org attempting to publish).
+
+### `PUT /api/events/:id` — **Implemented**
+- **Auth**: Authenticated (`organization` role, must own the event)
+- **Request Body**: Any subset of `title`, `description`, `category`, `location`, `startDate`, `endDate`, `capacity`, `imageUrl`, `status`. Protected fields (`organization`, `registrationCount`) are ignored.
+- **Response (`200 OK`)**: `{ success: true, message: "Event updated successfully", data: { event } }`
+- **Errors**: `400 Validation failed` / `Invalid id format`, `401`, `403` (not owner or unverified publish), `404 Event not found`.
+
+### `DELETE /api/events/:id` — **Implemented**
+- **Auth**: Authenticated (`organization` owner or `admin`)
+- **Behavior**: Removes dependent `Registration` records for the event and deletes the event document from MongoDB.
+- **Response (`200 OK`)**: `{ success: true, message: "Event deleted successfully" }`
+- **Errors**: `400 Invalid id format`, `401`, `403`, `404 Event not found`.
 
 ---
 
-## 4. Organizations (`/api/organizations`)
+## 4. Starter & Planned Endpoints
 
-| Method | Endpoint | Status | Auth / Role | Purpose |
-| :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/organizations` | Starter | `organization` | Create organization profile |
-| `GET` | `/api/organizations/profile` | Starter | `organization` | Get own organization profile |
-| `PUT` | `/api/organizations/profile` | Starter | `organization` | Update own organization profile |
-| `GET` | `/api/organizations/dashboard` | Starter | `organization` | Fetch organization event & registration stats |
-
----
-
-## 5. Events (`/api/events`)
-
-| Method | Endpoint | Status | Auth / Role | Purpose |
-| :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/events` | Starter | Public | List published events (supports `?category=&location=&search=`) |
-| `GET` | `/api/events/:id` | Starter | Public | Get single event details |
-| `POST` | `/api/events` | Starter | `organization` | Create event (requires `verified` status to publish) |
-| `PUT` | `/api/events/:id` | Starter | `organization` | Update own event |
-| `DELETE` | `/api/events/:id` | Starter | `organization`, `admin` | Cancel or delete event |
+- **Users (`/api/users`)**: `GET /profile`, `PUT /profile`, `GET /registrations` — **Starter (`501`)**
+- **Organizations (`/api/organizations`)**: `POST /`, `GET /profile`, `PUT /profile`, `GET /dashboard` — **Starter (`501`)**
+- **Registrations (`/api/registrations`)**: `POST /`, `GET /my`, `PATCH /:id/cancel`, `PATCH /:id/status` — **Starter (`501`)**
+- **Admin (`/api/admin`)**: `GET /dashboard`, `GET /users`, `GET /organizations`, `GET /events`, `PATCH /organizations/:id/verify`, `PATCH /users/:id/status` — **Starter (`501`)**
+- **Reports (`/api/admin/reports`)**: **Planned**
 
 ---
 
-## 6. Registrations (`/api/registrations`)
+## 5. Postman Testing Guide
 
-| Method | Endpoint | Status | Auth / Role | Purpose |
-| :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/registrations` | Starter | `volunteer` | Register for an event (`{ "eventId": "..." }`) |
-| `GET` | `/api/registrations/my` | Starter | `volunteer` | List volunteer's registrations |
-| `PATCH` | `/api/registrations/:id/cancel` | Starter | `volunteer` | Cancel own registration |
-| `PATCH` | `/api/registrations/:id/status` | Starter | `organization` | Approve or reject a registration (`{ "status": "approved" }`) |
-
----
-
-## 7. Admin (`/api/admin`)
-
-| Method | Endpoint | Status | Auth / Role | Purpose |
-| :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/admin/dashboard` | Starter | `admin` | Platform summary counts |
-| `GET` | `/api/admin/users` | Starter | `admin` | List all users |
-| `GET` | `/api/admin/organizations` | Starter | `admin` | List all organizations |
-| `GET` | `/api/admin/events` | Starter | `admin` | List all events |
-| `PATCH` | `/api/admin/organizations/:id/verify` | Starter | `admin` | Set verificationStatus (`verified` / `rejected`) |
-| `PATCH` | `/api/admin/users/:id/status` | Starter | `admin` | Suspend or activate user (`isActive`) |
-| `GET` | `/api/admin/reports` | Planned | `admin` | List and resolve community reports |
+1. Import [docs/postman-collection.json](postman-collection.json) into Postman.
+2. Set the collection variable `baseUrl` to `http://localhost:5000/api`.
+3. Run **Health Check** -> **Register Organization** (Postman automatically stores the `vh_token` HttpOnly cookie).
+4. Note: To test `status: "published"` event creation, ensure your test organization's `verificationStatus` is `"verified"` in MongoDB Atlas (or omit `status` / use `"draft"`).
+5. Run **Create Event**, **List Events**, **Get Event By ID**, **Update Event**, and **Delete Event**.

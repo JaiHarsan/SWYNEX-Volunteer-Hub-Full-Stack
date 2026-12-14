@@ -8,13 +8,16 @@ const {
 } = require('../controllers/eventController');
 const { authenticate } = require('../middleware/authMiddleware');
 const { authorizeRoles } = require('../middleware/roleMiddleware');
-const { validateBody } = require('../middleware/validateMiddleware');
-const { validateEventInput } = require('../validators/eventValidator');
+const { validateBody, validateObjectId } = require('../middleware/validateMiddleware');
+const {
+  validateEventInput,
+  validateEventUpdateInput,
+} = require('../validators/eventValidator');
 
 const router = express.Router();
 
 router.get('/', getEvents);
-router.get('/:id', getEventById);
+router.get('/:id', validateObjectId('id'), getEventById);
 router.post(
   '/',
   authenticate,
@@ -26,9 +29,16 @@ router.put(
   '/:id',
   authenticate,
   authorizeRoles('organization'),
-  validateBody(validateEventInput),
+  validateObjectId('id'),
+  validateBody(validateEventUpdateInput),
   updateEvent
 );
-router.delete('/:id', authenticate, authorizeRoles('organization', 'admin'), deleteEvent);
+router.delete(
+  '/:id',
+  authenticate,
+  authorizeRoles('organization', 'admin'),
+  validateObjectId('id'),
+  deleteEvent
+);
 
 module.exports = router;

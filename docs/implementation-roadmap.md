@@ -6,18 +6,16 @@
 - Deliver Express backend starter, Mongoose schemas, middleware, and `GET /api/health`.
 - Complete architecture, database, API, security, and Mermaid diagram documentation.
 
-## Phase 2: Authentication and User Management
-- Connect `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, and `GET /api/auth/me` to MongoDB `User` collection.
-- Issue HttpOnly JWT cookies and connect `LoginPage` / `RegisterPage` to real API calls via Axios.
-- Implement `GET /api/users/profile` and `PUT /api/users/profile`.
+## Phase 2: Authentication and User Management *(Auth Completed — Task 2)*
+- Implemented `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, and `GET /api/auth/me` with MongoDB `User` & `Organization` persistence and HttpOnly JWT cookies.
+- Remaining: Connect `GET /api/users/profile` and `PUT /api/users/profile`, and wire frontend `LoginPage` / `RegisterPage` to live APIs.
 
 ## Phase 3: Organization Verification
 - Implement `POST /api/organizations`, `GET /api/organizations/profile`, and `PUT /api/organizations/profile`.
 - Implement `PATCH /api/admin/organizations/:id/verify` so admins can approve or reject organizations.
 
-## Phase 4: Event Management
-- Implement `GET /api/events` (with pagination, search, category, and location filters) and `GET /api/events/:id`.
-- Implement `POST /api/events`, `PUT /api/events/:id`, and `DELETE /api/events/:id` with ownership and verification checks.
+## Phase 4: Event Management *(Backend CRUD Completed — Task 2)*
+- Implemented `GET /api/events` (pagination, search, category, location, status filters), `GET /api/events/:id`, `POST /api/events`, `PUT /api/events/:id`, and `DELETE /api/events/:id` with MongoDB persistence, ownership checks, and verified-org publishing enforcement.
 
 ## Phase 5: Volunteer Registration
 - Implement `POST /api/registrations` using atomic conditional updates on `Event.registrationCount` to prevent overbooking.

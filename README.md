@@ -492,6 +492,7 @@ curl http://localhost:5000/api/health
 
 ## 13. Current Implementation Status
 
+<<<<<<< HEAD
 This repository is the Task 1 architecture and starter implementation.
 
 ### Frontend
@@ -560,6 +561,22 @@ The planned security approach includes:
 ## 18. License
 
 MIT License (placeholder).
+=======
+### Test Backend API Suite
+```bash
+npm run test:server
+```
+
+---
+
+## Current Implementation Status (Task 1 & Task 2)
+
+- **Frontend (Task 1)**: Interactive prototype complete using the Deep Navy + Coral + Warm Ivory design system, structured mock data (`client/src/data/mockData.js`), and React Context state.
+- **Backend (Task 2)**:
+  - **Implemented with MongoDB Persistence**: `GET /api/health`, Authentication (`/api/auth/register`, `/login`, `/logout`, `/me`), and complete **Event CRUD** (`/api/events`, `/api/events/:id`) with pagination, filtering, request validation, rate limiting, input sanitization, ownership checks, and verified-organization publishing rules.
+  - **Starter Endpoints (`501 Not Implemented`)**: User profile, Organization management, Volunteer registration, and Admin endpoints remain starter contracts for upcoming phases.
+- **Deployment**: Local development only (not yet deployed to production).
+>>>>>>> b106207 (API working)
 
 ---
 

@@ -14,14 +14,16 @@
 
 ## 3. Input Validation & Sanitization
 
-- Request bodies are validated via `validateBody` middleware before reaching controllers.
+- Request bodies are validated via `validateBody` middleware and route ObjectId params via `validateObjectId` before reaching controllers.
+- `sanitizeInput` middleware strips keys starting with `$` or containing `.` from `req.body` and `req.query` to prevent MongoDB operator injection.
 - Express JSON body size is capped at `10kb` (`express.json({ limit: '10kb' })`) to reduce payload abuse.
 - Mongoose schema validation enforces types, lengths, enums, and date ordering.
 
-## 4. HTTP Security & CORS
+## 4. HTTP Security, CORS & Rate Limiting
 
 - **`helmet`**: Sets secure HTTP response headers.
 - **`cors`**: Configured with `origin: env.clientUrl` and `credentials: true` so cookies are only accepted from the trusted frontend origin.
+- **`express-rate-limit`**: Limits `/api/auth/login` and `/api/auth/register` to 30 requests per 15-minute window to mitigate brute-force attempts.
 
 ## 5. Secrets & Environment Variables
 

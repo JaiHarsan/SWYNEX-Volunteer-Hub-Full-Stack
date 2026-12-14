@@ -1,26 +1,31 @@
+const dns = require('dns');
 const mongoose = require('mongoose');
 const env = require('./env');
 
 /**
  * Connects to MongoDB Atlas using Mongoose.
- * In Task 1 starter mode, if MONGODB_URI is not configured, logs a clear
- * setup message and allows the server to run for health-check verification.
+ * Throws an error if MONGODB_URI is missing/placeholder or connection fails.
  */
 const connectDB = async () => {
   if (!env.mongodbUri || env.mongodbUri.includes('<username>')) {
-    console.warn(
-      '[Database] MONGODB_URI is not configured. Copy server/.env.example to server/.env and add your MongoDB Atlas URI. Running in starter mode without a database connection.'
+    throw new Error(
+      'MONGODB_URI is not configured. Copy server/.env.example to server/.env and add your MongoDB Atlas URI.'
     );
-    return false;
   }
 
-  try {
-    const conn = await mongoose.connect(env.mongodbUri);
-    console.log(`[Database] MongoDB connected: ${conn.connection.host}`);
-    return true;
-  } catch (error) {
-    console.error(`[Database] Connection error: ${error.message}`);
-    return false;
+  // Some local ISP DNS resolvers block SRV queries; configure public resolvers for mongodb+srv URIs
+  if (env.mongodbUri.startsWith('mongodb+srv://')) {
+    dns.setServers(['8.8.8.8', '1.1.1.1']);
+  }
+
+  const conn = await mongoose.connect(env.mongodbUri);
+  console.log('MongoDB connected successfully.');
+  return conn;
+};
+
+const disconnectDB = async () => {
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.connection.close();
   }
 };
 
@@ -34,4 +39,4 @@ const getDatabaseStatus = () => {
   return states[mongoose.connection.readyState] || 'unknown';
 };
 
-module.exports = { connectDB, getDatabaseStatus };
+module.exports = { connectDB, disconnectDB, getDatabaseStatus };

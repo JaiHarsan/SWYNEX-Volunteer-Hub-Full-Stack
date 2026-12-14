@@ -39,7 +39,7 @@ const errorHandler = (err, req, res, next) => {
   const response = {
     success: false,
     message,
-    ...(err.details ? { details: err.details } : {}),
+    ...(err.details ? { errors: err.details } : {}),
     ...(env.nodeEnv === 'development' && statusCode === 500 ? { stack: err.stack } : {}),
   };
 

@@ -1,0 +1,102 @@
+{
+  "info": {
+    "name": "VolunteerHub API (Task 2)",
+    "description": "Postman collection for VolunteerHub Authentication and Event CRUD endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api"
+    },
+    {
+      "key": "eventId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Auth - Register Organization",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"GreenEarth Coordinator\",\n  \"email\": \"org.demo@example.com\",\n  \"password\": \"Password123!\",\n  \"role\": \"organization\",\n  \"organizationName\": \"GreenEarth Initiative\",\n  \"address\": \"Bengaluru, Karnataka\",\n  \"description\": \"Community environmental initiatives.\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    },
+    {
+      "name": "Auth - Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"org.demo@example.com\",\n  \"password\": \"Password123!\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "Auth - Get Current User",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/auth/me"
+      }
+    },
+    {
+      "name": "Events - Create Event (Draft)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Community Clean-up Drive\",\n  \"description\": \"A community initiative to clean public spaces and sort recyclables.\",\n  \"category\": \"Environment\",\n  \"location\": \"Coimbatore\",\n  \"startDate\": \"2027-01-15T09:00:00.000Z\",\n  \"endDate\": \"2027-01-15T13:00:00.000Z\",\n  \"capacity\": 50,\n  \"status\": \"draft\"\n}"
+        },
+        "url": "{{baseUrl}}/events"
+      }
+    },
+    {
+      "name": "Events - List Events",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/events?page=1&limit=10"
+      }
+    },
+    {
+      "name": "Events - Get Event By ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/events/{{eventId}}"
+      }
+    },
+    {
+      "name": "Events - Update Event",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Updated Community Clean-up Drive\",\n  \"capacity\": 60\n}"
+        },
+        "url": "{{baseUrl}}/events/{{eventId}}"
+      }
+    },
+    {
+      "name": "Events - Delete Event",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/events/{{eventId}}"
+      }
+    }
+  ]
+}
