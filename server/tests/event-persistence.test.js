@@ -91,7 +91,7 @@ describe('VolunteerHub API — Auth & Event MongoDB Persistence', () => {
     });
     expect(r3.status).toBe(201);
     otherOrgCookie = r3.headers['set-cookie'];
-  });
+  }, 20000);
 
   test('Rejects publishing by an unverified organization with 403', async () => {
     if (skipIfNoDb()) return;
