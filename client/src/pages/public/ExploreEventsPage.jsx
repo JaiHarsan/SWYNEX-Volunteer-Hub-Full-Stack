@@ -1,42 +1,67 @@
-import { useMemo, useState } from 'react';
-import { Search, Filter, CalendarX } from 'lucide-react';
-import { useData } from '../../context/DataContext';
+import { useCallback, useEffect, useState } from 'react';
+import { Search, Filter, CalendarX, Loader2, RefreshCw } from 'lucide-react';
 import { EVENT_CATEGORIES } from '../../data/mockData';
+import { fetchEvents } from '../../services/eventService';
+import { extractApiError } from '../../services/api';
 import EventCard from '../../components/events/EventCard';
 import EmptyState from '../../components/common/EmptyState';
 
 const ExploreEventsPage = ({ basePath = '/events' }) => {
-  const { events } = useData();
+  const [events, setEvents] = useState([]);
+  const [pagination, setPagination] = useState({ page: 1, limit: 9, total: 0, totalPages: 1 });
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [selectedLocation, setSelectedLocation] = useState('All');
+  const [selectedLocation, setSelectedLocation] = useState('');
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const locations = useMemo(() => {
-    const unique = Array.from(new Set(events.map((e) => e.location)));
-    return ['All', ...unique];
-  }, [events]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-  const filteredEvents = useMemo(() => {
-    return events.filter((event) => {
-      if (event.status !== 'published') return false;
-      const matchesCategory =
-        selectedCategory === 'All' || event.category === selectedCategory;
-      const matchesLocation =
-        selectedLocation === 'All' || event.location === selectedLocation;
-      const query = search.trim().toLowerCase();
-      const matchesSearch =
-        !query ||
-        event.title.toLowerCase().includes(query) ||
-        event.description.toLowerCase().includes(query) ||
-        event.organizationName.toLowerCase().includes(query);
-      return matchesCategory && matchesLocation && matchesSearch;
-    });
-  }, [events, search, selectedCategory, selectedLocation]);
+  const loadEvents = useCallback(
+    async (signal) => {
+      setLoading(true);
+      setError('');
+      try {
+        const params = {
+          page,
+          limit: 9,
+          ...(selectedCategory !== 'All' ? { category: selectedCategory } : {}),
+          ...(selectedLocation.trim() ? { location: selectedLocation.trim() } : {}),
+          ...(debouncedSearch ? { search: debouncedSearch } : {}),
+        };
+        const result = await fetchEvents(params, signal);
+        setEvents(result.events);
+        setPagination(result.pagination);
+      } catch (err) {
+        if (err.name === 'CanceledError' || err.code === 'ERR_CANCELED') return;
+        setError(extractApiError(err, 'Failed to load events. Please try again.'));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [page, selectedCategory, selectedLocation, debouncedSearch]
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadEvents(controller.signal);
+    return () => controller.abort();
+  }, [loadEvents]);
 
   const resetFilters = () => {
     setSearch('');
+    setDebouncedSearch('');
     setSelectedCategory('All');
-    setSelectedLocation('All');
+    setSelectedLocation('');
+    setPage(1);
   };
 
   return (
@@ -67,7 +92,7 @@ const ExploreEventsPage = ({ basePath = '/events' }) => {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by title, cause, or organization..."
+                placeholder="Search by title, description, or city..."
                 className="input-field pl-9 py-2"
               />
             </div>
@@ -85,7 +110,10 @@ const ExploreEventsPage = ({ basePath = '/events' }) => {
               <select
                 id="category-filter"
                 value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
+                onChange={(e) => {
+                  setSelectedCategory(e.target.value);
+                  setPage(1);
+                }}
                 className="input-field pl-9 py-2"
               >
                 <option value="All">All Categories</option>
@@ -102,29 +130,31 @@ const ExploreEventsPage = ({ basePath = '/events' }) => {
             <label htmlFor="location-filter" className="sr-only">
               Filter by location
             </label>
-            <select
+            <input
               id="location-filter"
+              type="text"
               value={selectedLocation}
-              onChange={(e) => setSelectedLocation(e.target.value)}
+              onChange={(e) => {
+                setSelectedLocation(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Filter by city (e.g. Pune)"
               className="input-field py-2"
-            >
-              {locations.map((loc) => (
-                <option key={loc} value={loc}>
-                  {loc === 'All' ? 'All Locations' : loc}
-                </option>
-              ))}
-            </select>
+            />
           </div>
         </div>
       </div>
 
-      {/* Results */}
+      {/* Results Header */}
       <div className="mt-6 flex items-center justify-between text-xs text-ink-secondary">
         <span>
-          Showing <strong className="text-navy">{filteredEvents.length}</strong> published event
-          {filteredEvents.length === 1 ? '' : 's'}
+          {loading
+            ? 'Loading events...'
+            : `Showing ${events.length} of ${pagination.total} published event${
+                pagination.total === 1 ? '' : 's'
+              }`}
         </span>
-        {(search || selectedCategory !== 'All' || selectedLocation !== 'All') && (
+        {(search || selectedCategory !== 'All' || selectedLocation) && (
           <button
             type="button"
             onClick={resetFilters}
@@ -135,25 +165,74 @@ const ExploreEventsPage = ({ basePath = '/events' }) => {
         )}
       </div>
 
-      {filteredEvents.length === 0 ? (
+      {/* States */}
+      {loading ? (
+        <div className="mt-12 flex flex-col items-center justify-center py-12 gap-3 text-ink-secondary">
+          <Loader2 className="h-7 w-7 animate-spin text-coral" aria-hidden="true" />
+          <p className="text-sm font-medium">Fetching volunteering opportunities...</p>
+        </div>
+      ) : error ? (
+        <div
+          role="alert"
+          className="mt-6 rounded-2xl border border-danger/30 bg-danger-bg p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        >
+          <p className="text-sm font-medium text-danger">{error}</p>
+          <button
+            type="button"
+            onClick={() => loadEvents()}
+            className="btn-neutral py-2 shrink-0"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Retry
+          </button>
+        </div>
+      ) : events.length === 0 ? (
         <div className="mt-6">
           <EmptyState
             icon={CalendarX}
             title="No matching events found"
-            description="Try adjusting your search keywords, category, or city filter."
+            description="No published events match your current filters, or none have been published yet."
             action={
-              <button type="button" onClick={resetFilters} className="btn-primary">
-                Reset Filters
-              </button>
+              (search || selectedCategory !== 'All' || selectedLocation) && (
+                <button type="button" onClick={resetFilters} className="btn-primary">
+                  Reset Filters
+                </button>
+              )
             }
           />
         </div>
       ) : (
-        <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredEvents.map((event) => (
-            <EventCard key={event.id} event={event} basePath={basePath} />
-          ))}
-        </div>
+        <>
+          <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {events.map((event) => (
+              <EventCard key={event.id} event={event} basePath={basePath} />
+            ))}
+          </div>
+
+          {pagination.totalPages > 1 && (
+            <div className="mt-8 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="btn-neutral py-2 disabled:opacity-50"
+              >
+                Previous
+              </button>
+              <span className="text-sm font-medium text-navy">
+                Page {pagination.page} of {pagination.totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={page >= pagination.totalPages}
+                onClick={() => setPage((p) => p + 1)}
+                className="btn-neutral py-2 disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

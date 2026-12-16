@@ -72,13 +72,25 @@ The security implementation includes:
 - Complete cloud deployment.
 - Improve monitoring and error reporting.
 
-## 17. Testing
+## 17. Testing & Task 3 Integration Status
 
 Run the backend test suite:
 
 ```bash
 npm run test:server
 ```
+
+Build the frontend production bundle:
+
+```bash
+npm run build:client
+```
+
+### Current Implementation Status (Tasks 1–3)
+
+- **Authentication & Session Persistence**: `RegisterPage`, `LoginPage`, `AuthContext` (`GET /api/auth/me` HttpOnly cookie restoration), and `ProtectedRoute` are integrated with the Express + MongoDB backend.
+- **Event Discovery & CRUD**: `LandingPage`, `ExploreEventsPage`, `EventDetailsPage`, `OrganizationDashboardPage`, `ManageEventsPage`, `CreateEditEventPage`, and `AdminEventManagementPage` are integrated with `GET /api/events`, `GET /api/events/:id`, `POST /api/events`, `PUT /api/events/:id`, and `DELETE /api/events/:id`.
+- **Starter Endpoints (`501 Not Implemented`)**: Volunteer registration, profile editing, organization verification, and admin user/report endpoints remain backend starter contracts scheduled for upcoming phases.
 
 ## 18. Contribution Guidelines
 
@@ -96,4 +108,4 @@ MIT License (placeholder).
 
 **Project:** VolunteerHub  
 **Internship:** SWYNEX Technologies  
-**Task:** Task 1 – Project Architecture & Starter Repository  
+**Task:** Task 3 – Frontend Integration  

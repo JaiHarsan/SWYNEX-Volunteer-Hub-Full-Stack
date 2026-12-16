@@ -160,8 +160,14 @@ const DashboardLayout = () => {
             >
               <Menu className="h-5 w-5" />
             </button>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amberbrand-soft border border-amberbrand/40 px-3 py-1 text-xs font-medium text-warning">
-              Prototype Mode · Interactive Mock Data
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
+                user?.isDemo
+                  ? 'bg-amberbrand-soft border-amberbrand/40 text-warning'
+                  : 'bg-success-bg border-success/25 text-success'
+              }`}
+            >
+              {user?.isDemo ? 'Prototype Mode · Interactive Mock Data' : 'Connected to Live API'}
             </span>
           </div>
 

@@ -81,7 +81,8 @@ Rate-limited (`30` requests per 15 minutes on `/register` and `/login`) and uses
   - `limit` (default `10`, max `50`)
   - `category` (exact match)
   - `location` (case-insensitive partial match)
-  - `status` (`draft`, `published`, `cancelled`, `completed`; defaults to `published`)
+  - `organization` (optional MongoDB ObjectId to filter by owning organization)
+  - `status` (`draft`, `published`, `cancelled`, `completed`, or `all`; defaults to `published`)
   - `search` (case-insensitive match across `title`, `description`, `location`)
 - **Example Request**: `GET /api/events?page=1&limit=10&location=Coimbatore`
 - **Response (`200 OK`)**:

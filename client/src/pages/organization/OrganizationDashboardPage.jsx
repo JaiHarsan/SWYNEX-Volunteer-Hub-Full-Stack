@@ -1,34 +1,63 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Calendar,
   CheckCircle2,
-  ClipboardList,
-  Clock,
+  Users,
   PlusCircle,
   ShieldAlert,
   ShieldCheck,
+  Loader2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useData } from '../../context/DataContext';
+import { fetchEvents } from '../../services/eventService';
+import { extractApiError } from '../../services/api';
 import StatCard from '../../components/common/StatCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import { formatDate } from '../../utils/formatters';
 
 const OrganizationDashboardPage = () => {
   const { user } = useAuth();
-  const { organizations, events, registrations } = useData();
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const myOrg =
-    organizations.find((o) => o.id === user?.organizationId || o.userId === user?.id) ||
-    organizations[0];
+  const myOrg = user?.organization || null;
+  const orgId = user?.organizationId || myOrg?._id;
+  const verificationStatus = myOrg?.verificationStatus || 'pending';
+  const isVerified = verificationStatus === 'verified';
 
-  const myEvents = events.filter((e) => e.organizationId === myOrg?.id);
-  const myEventIds = new Set(myEvents.map((e) => e.id));
-  const myRegistrations = registrations.filter((r) => myEventIds.has(r.eventId));
+  useEffect(() => {
+    const controller = new AbortController();
 
-  const activeEvents = myEvents.filter((e) => e.status === 'published');
-  const pendingApps = myRegistrations.filter((r) => r.status === 'pending');
-  const isVerified = myOrg?.verificationStatus === 'verified';
+    const loadOrgEvents = async () => {
+      if (!orgId) {
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      setError('');
+      try {
+        const res = await fetchEvents(
+          { organization: orgId, status: 'all', limit: 50 },
+          controller.signal
+        );
+        setEvents(res.events);
+      } catch (err) {
+        if (err.name === 'CanceledError' || err.code === 'ERR_CANCELED') return;
+        setError(extractApiError(err, 'Unable to load organization events.'));
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadOrgEvents();
+    return () => controller.abort();
+  }, [orgId]);
+
+  const activeEvents = events.filter((e) => e.status === 'published');
+  const draftEvents = events.filter((e) => e.status === 'draft');
+  const totalCapacity = events.reduce((sum, e) => sum + (Number(e.capacity) || 0), 0);
 
   return (
     <div className="space-y-6">
@@ -49,26 +78,26 @@ const OrganizationDashboardPage = () => {
           <div>
             <p className="text-sm font-semibold">
               Organization Verification Status:{' '}
-              <span className="capitalize">{myOrg?.verificationStatus}</span>
+              <span className="capitalize">{verificationStatus}</span>
             </p>
             <p className="text-xs mt-0.5 text-ink-secondary">
               {isVerified
                 ? 'Your organization is verified and can publish volunteering events.'
-                : 'Only verified organizations may publish events. New events will be saved as drafts until an administrator approves your organization.'}
+                : 'Only verified organizations may publish events. You can create and save events as drafts until an administrator approves your organization.'}
             </p>
           </div>
         </div>
-        <StatusBadge status={myOrg?.verificationStatus} />
+        <StatusBadge status={verificationStatus} />
       </div>
 
       {/* Welcome Header */}
       <div className="card-surface p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-navy">
-            {myOrg?.organizationName || 'Organization Portal'}
+            {myOrg?.organizationName || user?.name || 'Organization Portal'}
           </h1>
           <p className="mt-1 text-sm text-ink-secondary">
-            Create volunteering events, manage capacity, and review volunteer applications.
+            Create volunteering events, manage capacity, and monitor your event listings.
           </p>
         </div>
         <Link to="/organization/events/create" className="btn-primary">
@@ -81,65 +110,76 @@ const OrganizationDashboardPage = () => {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Total Events"
-          value={myEvents.length}
-          subtitle="All created events"
+          value={loading ? '—' : events.length}
+          subtitle="Saved in MongoDB"
           icon={Calendar}
           accent="sky"
         />
         <StatCard
-          title="Active Events"
-          value={activeEvents.length}
-          subtitle="Currently published"
+          title="Published Events"
+          value={loading ? '—' : activeEvents.length}
+          subtitle="Visible to volunteers"
           icon={CheckCircle2}
         />
         <StatCard
-          title="Total Registrations"
-          value={myRegistrations.length}
-          subtitle="Across your events"
-          icon={ClipboardList}
-          accent="sky"
+          title="Draft Events"
+          value={loading ? '—' : draftEvents.length}
+          subtitle="Pending publish"
+          icon={Calendar}
+          accent="amber"
         />
         <StatCard
-          title="Pending Applications"
-          value={pendingApps.length}
-          subtitle="Needs review"
-          icon={Clock}
-          accent="amber"
+          title="Total Volunteer Slots"
+          value={loading ? '—' : totalCapacity}
+          subtitle="Combined capacity"
+          icon={Users}
+          accent="sky"
         />
       </div>
 
-      {/* Recent Volunteer Activity */}
+      {/* Recent Events */}
       <div className="card-surface p-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-navy">Recent Volunteer Activity</h2>
+          <h2 className="text-base font-semibold text-navy">Your Organization&apos;s Events</h2>
           <Link
-            to="/organization/registrations"
+            to="/organization/events"
             className="text-xs font-semibold text-coral hover:text-coral-hover"
           >
-            Review applications
+            Manage all events
           </Link>
         </div>
 
-        {myRegistrations.length === 0 ? (
-          <p className="mt-4 text-sm text-ink-secondary">No volunteer registrations yet.</p>
+        {loading ? (
+          <div className="mt-6 flex items-center gap-2 text-sm text-ink-secondary">
+            <Loader2 className="h-4 w-4 animate-spin text-coral" aria-hidden="true" />
+            Loading events...
+          </div>
+        ) : error ? (
+          <div role="alert" className="mt-4 rounded-lg border border-danger/30 bg-danger-bg p-4 text-sm text-danger">
+            {error}
+          </div>
+        ) : events.length === 0 ? (
+          <p className="mt-4 text-sm text-ink-secondary">
+            No events created yet. Click &ldquo;Create Event&rdquo; to add your first event.
+          </p>
         ) : (
           <div className="mt-4 divide-y divide-warmborder">
-            {myRegistrations.slice(0, 5).map((reg) => {
-              const evt = myEvents.find((e) => e.id === reg.eventId);
-              return (
-                <div key={reg.id} className="py-3.5 flex items-center justify-between gap-4">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-navy truncate">
-                      {reg.volunteerName}
-                    </p>
-                    <p className="text-xs text-ink-secondary truncate">
-                      Applied for {evt?.title} · {formatDate(reg.registeredAt)}
-                    </p>
-                  </div>
-                  <StatusBadge status={reg.status} />
+            {events.slice(0, 5).map((evt) => (
+              <div key={evt.id} className="py-3.5 flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <Link
+                    to={`/organization/events/${evt.id}/edit`}
+                    className="text-sm font-semibold text-navy hover:text-coral truncate block"
+                  >
+                    {evt.title}
+                  </Link>
+                  <p className="text-xs text-ink-secondary truncate">
+                    {formatDate(evt.startDate)} · {evt.location} · Capacity: {evt.capacity}
+                  </p>
                 </div>
-              );
-            })}
+                <StatusBadge status={evt.status} />
+              </div>
+            ))}
           </div>
         )}
       </div>

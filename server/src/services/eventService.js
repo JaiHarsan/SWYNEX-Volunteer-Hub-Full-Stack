@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Event = require('../models/Event');
 const Organization = require('../models/Organization');
 const Registration = require('../models/Registration');
@@ -36,18 +37,25 @@ const createEventForOrganization = async (userId, payload) => {
   return event.populate('organization', 'organizationName verificationStatus');
 };
 
-const listEvents = async ({ page = 1, limit = 10, category, location, status, search } = {}) => {
+const listEvents = async ({ page = 1, limit = 10, category, location, status, search, organization } = {}) => {
   const safePage = Math.max(1, Number.parseInt(page, 10) || 1);
   const safeLimit = Math.min(50, Math.max(1, Number.parseInt(limit, 10) || 10));
 
   const query = {};
 
-  if (status) {
+  if (organization) {
+    if (!mongoose.Types.ObjectId.isValid(organization)) {
+      throw new ApiError(400, 'Invalid organization filter format.');
+    }
+    query.organization = organization;
+  }
+
+  if (status && status !== 'all') {
     if (!ALLOWED_EVENT_STATUSES.includes(status)) {
       throw new ApiError(400, `Invalid status filter. Allowed: ${ALLOWED_EVENT_STATUSES.join(', ')}.`);
     }
     query.status = status;
-  } else {
+  } else if (!status) {
     query.status = 'published';
   }
 

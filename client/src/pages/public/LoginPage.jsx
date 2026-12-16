@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, LogIn, UserCheck, Building2, Shield } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { loginUserApi } from '../../services/api';
+import { extractApiError } from '../../services/api';
+import { loginUser } from '../../services/authService';
 
 const LoginPage = () => {
   const [email, setEmail] = useState('');
@@ -15,11 +16,17 @@ const LoginPage = () => {
   const { loginWithDemoRole, setAuthenticatedUser } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const redirectByRole = (role) => {
-    if (role === 'admin') navigate('/admin/dashboard');
-    else if (role === 'organization') navigate('/organization/dashboard');
-    else navigate('/volunteer/dashboard');
+    const requestedPath = location.state?.from?.pathname;
+    if (requestedPath && requestedPath.startsWith(`/${role}`)) {
+      navigate(requestedPath, { replace: true });
+      return;
+    }
+    if (role === 'admin') navigate('/admin/dashboard', { replace: true });
+    else if (role === 'organization') navigate('/organization/dashboard', { replace: true });
+    else navigate('/volunteer/dashboard', { replace: true });
   };
 
   const handleSubmit = async (e) => {
@@ -38,7 +45,7 @@ const LoginPage = () => {
 
     setIsSubmitting(true);
     try {
-      const response = await loginUserApi({ email: email.trim(), password });
+      const response = await loginUser({ email: email.trim(), password });
       const loggedInUser = response?.data?.user;
       const loggedInOrg = response?.data?.organization || null;
 
@@ -46,11 +53,12 @@ const LoginPage = () => {
       showToast(`Signed in as ${loggedInUser.name} (${loggedInUser.role}).`);
       redirectByRole(loggedInUser.role);
     } catch (err) {
-      const apiError =
-        err.response?.data?.errors?.[0]?.message ||
-        err.response?.data?.message ||
-        'Sign in failed. Please verify the backend server is running and try again.';
-      setError(apiError);
+      setError(
+        extractApiError(
+          err,
+          'Sign in failed. Please verify the backend server is running and try again.'
+        )
+      );
     } finally {
       setIsSubmitting(false);
     }

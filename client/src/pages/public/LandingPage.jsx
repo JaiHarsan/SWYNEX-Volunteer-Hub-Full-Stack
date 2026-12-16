@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -7,13 +8,41 @@ import {
   Search,
   CheckCircle2,
   Building2,
+  Loader2,
+  CalendarX,
 } from 'lucide-react';
-import { useData } from '../../context/DataContext';
+import { fetchEvents } from '../../services/eventService';
+import { extractApiError } from '../../services/api';
 import EventCard from '../../components/events/EventCard';
+import EmptyState from '../../components/common/EmptyState';
 
 const LandingPage = () => {
-  const { events, organizations } = useData();
-  const featuredEvents = events.filter((e) => e.status === 'published').slice(0, 3);
+  const [featuredEvents, setFeaturedEvents] = useState([]);
+  const [totalPublished, setTotalPublished] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadFeatured = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const { events, pagination } = await fetchEvents({ page: 1, limit: 3 }, controller.signal);
+        setFeaturedEvents(events);
+        setTotalPublished(pagination.total ?? events.length);
+      } catch (err) {
+        if (err.name === 'CanceledError' || err.code === 'ERR_CANCELED') return;
+        setError(extractApiError(err, 'Unable to load featured events from the server.'));
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadFeatured();
+    return () => controller.abort();
+  }, []);
 
   return (
     <div className="bg-ivory">
@@ -49,35 +78,29 @@ const LandingPage = () => {
             <div className="lg:col-span-5">
               <div className="rounded-2xl border border-warmborder bg-white p-6 sm:p-8 shadow-sm">
                 <div className="flex items-center justify-between border-b border-warmborder pb-4">
-                  <h2 className="text-sm font-semibold text-navy">
-                    Platform Snapshot (Demo Data)
-                  </h2>
-                  <span className="rounded-md bg-amberbrand-soft px-2.5 py-1 text-xs font-semibold text-warning border border-amberbrand/35">
-                    Task 1 Prototype
+                  <h2 className="text-sm font-semibold text-navy">Live Platform Overview</h2>
+                  <span className="rounded-md bg-success-bg px-2.5 py-1 text-xs font-semibold text-success border border-success/25">
+                    API Connected
                   </span>
                 </div>
                 <dl className="mt-6 grid grid-cols-2 gap-4">
                   <div className="rounded-xl bg-cream p-4 border border-warmborder">
                     <dt className="text-xs font-medium text-ink-secondary">Published Events</dt>
                     <dd className="mt-1.5 text-2xl font-bold text-navy">
-                      {events.filter((e) => e.status === 'published').length}
+                      {loading ? '—' : totalPublished}
                     </dd>
                   </div>
                   <div className="rounded-xl bg-cream p-4 border border-warmborder">
-                    <dt className="text-xs font-medium text-ink-secondary">Partner Organizations</dt>
-                    <dd className="mt-1.5 text-2xl font-bold text-navy">
-                      {organizations.length}
-                    </dd>
+                    <dt className="text-xs font-medium text-ink-secondary">Primary Roles</dt>
+                    <dd className="mt-1.5 text-2xl font-bold text-navy">3</dd>
                   </div>
                   <div className="rounded-xl bg-coral-soft p-4 border border-coral/25">
-                    <dt className="text-xs font-medium text-ink-secondary">Active Spots Filled</dt>
-                    <dd className="mt-1.5 text-2xl font-bold text-coral">142+</dd>
+                    <dt className="text-xs font-medium text-ink-secondary">Verified Publishing</dt>
+                    <dd className="mt-1.5 text-lg font-bold text-coral">Enabled</dd>
                   </div>
                   <div className="rounded-xl bg-cream p-4 border border-warmborder">
-                    <dt className="text-xs font-medium text-ink-secondary">Verified Orgs</dt>
-                    <dd className="mt-1.5 text-2xl font-bold text-navy">
-                      {organizations.filter((o) => o.verificationStatus === 'verified').length}
-                    </dd>
+                    <dt className="text-xs font-medium text-ink-secondary">Auth &amp; Security</dt>
+                    <dd className="mt-1.5 text-lg font-bold text-navy">JWT + RBAC</dd>
                   </div>
                 </dl>
               </div>
@@ -92,7 +115,7 @@ const LandingPage = () => {
           <div>
             <h2 className="text-2xl font-bold text-navy">Featured Volunteering Events</h2>
             <p className="mt-1 text-sm text-ink-secondary">
-              Upcoming community initiatives open for registration.
+              Upcoming community initiatives loaded live from VolunteerHub.
             </p>
           </div>
           <Link
@@ -104,10 +127,37 @@ const LandingPage = () => {
           </Link>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {featuredEvents.map((event) => (
-            <EventCard key={event.id} event={event} />
-          ))}
+        <div className="mt-8">
+          {loading ? (
+            <div className="flex items-center justify-center py-12 text-ink-secondary gap-2">
+              <Loader2 className="h-5 w-5 animate-spin text-coral" aria-hidden="true" />
+              <span className="text-sm">Loading featured events...</span>
+            </div>
+          ) : error ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-danger/30 bg-danger-bg p-5 text-sm text-danger"
+            >
+              {error}
+            </div>
+          ) : featuredEvents.length === 0 ? (
+            <EmptyState
+              icon={CalendarX}
+              title="No published events yet"
+              description="Verified organizations can create and publish community events from their dashboard."
+              action={
+                <Link to="/register" className="btn-primary">
+                  Register an Organization
+                </Link>
+              }
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {featuredEvents.map((event) => (
+                <EventCard key={event.id} event={event} />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -142,7 +192,7 @@ const LandingPage = () => {
                 2. Register &amp; Track Status
               </h3>
               <p className="mt-2 text-sm text-ink-secondary">
-                Submit a registration in one click and follow approval updates from your dashboard.
+                Submit a registration and follow approval updates from your dashboard.
               </p>
             </div>
 
