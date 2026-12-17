@@ -6,7 +6,7 @@
 - Interactive React prototype completed.
 - Deep Navy + Coral + Warm Ivory design system.
 - Structured mock data available in `client/src/data/mockData.js`.
-- React Context used for prototype state management.
+- React Context used for prototype state management. 
 - Axios client configured in `client/src/services/api.js`.
 
 ### Backend – Task 2
