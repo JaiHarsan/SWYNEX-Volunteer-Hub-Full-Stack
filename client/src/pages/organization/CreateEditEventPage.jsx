@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Save, ShieldAlert, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { EVENT_CATEGORIES } from '../../data/mockData';
+import { EVENT_CATEGORIES } from '../../utils/constants';
 import { createEventApi, fetchEventById, updateEventApi } from '../../services/eventService';
 import { extractApiError } from '../../services/api';
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, LogIn, UserCheck, Building2, Shield } from 'lucide-react';
+import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { extractApiError } from '../../services/api';
@@ -13,7 +13,7 @@ const LoginPage = () => {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { loginWithDemoRole, setAuthenticatedUser } = useAuth();
+  const { setAuthenticatedUser } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -61,14 +61,6 @@ const LoginPage = () => {
       );
     } finally {
       setIsSubmitting(false);
-    }
-  };
-
-  const handleQuickDemo = (role) => {
-    const result = loginWithDemoRole(role);
-    if (result.success) {
-      showToast(`Demo login active: ${result.user.name} (${role}).`);
-      redirectByRole(role);
     }
   };
 
@@ -137,53 +129,6 @@ const LoginPage = () => {
             {isSubmitting ? 'Signing In...' : 'Sign In'}
           </button>
         </form>
-
-        <div className="mt-7 border-t border-warmborder pt-6">
-          <p className="text-xs font-semibold uppercase tracking-wider text-navy text-center">
-            Quick Role Demonstration Login
-          </p>
-          <p className="mt-1 text-xs text-ink-secondary text-center">
-            Instant prototype sign-in without backend database credentials.
-          </p>
-
-          <div className="mt-4 grid grid-cols-1 gap-2.5">
-            <button
-              type="button"
-              onClick={() => handleQuickDemo('volunteer')}
-              className="flex items-center justify-between rounded-lg border border-warmborder bg-cream px-3.5 py-2.5 text-sm font-medium text-navy transition-colors hover:border-coral/40 hover:bg-coral-soft"
-            >
-              <span className="flex items-center gap-2">
-                <UserCheck className="h-4 w-4 text-coral" aria-hidden="true" />
-                Demo Volunteer
-              </span>
-              <span className="text-xs text-ink-secondary">Aarav Mehta</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleQuickDemo('organization')}
-              className="flex items-center justify-between rounded-lg border border-warmborder bg-cream px-3.5 py-2.5 text-sm font-medium text-navy transition-colors hover:border-coral/40 hover:bg-coral-soft"
-            >
-              <span className="flex items-center gap-2">
-                <Building2 className="h-4 w-4 text-coral" aria-hidden="true" />
-                Demo Organization
-              </span>
-              <span className="text-xs text-ink-secondary">GreenEarth Initiative</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleQuickDemo('admin')}
-              className="flex items-center justify-between rounded-lg border border-warmborder bg-cream px-3.5 py-2.5 text-sm font-medium text-navy transition-colors hover:border-coral/40 hover:bg-coral-soft"
-            >
-              <span className="flex items-center gap-2">
-                <Shield className="h-4 w-4 text-coral" aria-hidden="true" />
-                Demo Administrator
-              </span>
-              <span className="text-xs text-ink-secondary">Rohan Kulkarni</span>
-            </button>
-          </div>
-        </div>
 
         <p className="mt-6 text-center text-sm text-ink-secondary">
           Don&apos;t have an account?{' '}

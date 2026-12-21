@@ -1,7 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
-import { DataProvider } from './context/DataContext';
 
 import PublicLayout from './layouts/PublicLayout';
 import DashboardLayout from './layouts/DashboardLayout';
@@ -43,8 +42,7 @@ function App() {
   return (
     <ToastProvider>
       <AuthProvider>
-        <DataProvider>
-          <BrowserRouter>
+        <BrowserRouter>
             <Routes>
               {/* Public Routes */}
               <Route element={<PublicLayout />}>
@@ -122,7 +120,6 @@ function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </BrowserRouter>
-        </DataProvider>
       </AuthProvider>
     </ToastProvider>
   );

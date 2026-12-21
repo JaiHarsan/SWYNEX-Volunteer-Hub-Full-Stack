@@ -54,9 +54,9 @@ const ManageEventsPage = () => {
     setIsDeleting(true);
     try {
       await deleteEventApi(deleteTarget.id);
-      setEvents((prev) => prev.filter((e) => e.id !== deleteTarget.id));
       showToast(`Deleted "${deleteTarget.title}".`, 'info');
       setDeleteTarget(null);
+      await loadEvents();
     } catch (err) {
       showToast(extractApiError(err, 'Failed to delete event.'), 'error');
     } finally {

@@ -23,7 +23,11 @@ export const normalizeEvent = (eventDoc) => {
 };
 
 export const fetchEvents = async (params = {}, signal) => {
-  const response = await api.get('/events', { params, signal });
+  const response = await api.get('/events', {
+    params,
+    signal,
+    headers: { 'Cache-Control': 'no-cache' },
+  });
   const rawEvents = response.data?.data?.events || [];
   const pagination = response.data?.data?.pagination || {
     page: 1,
@@ -38,7 +42,10 @@ export const fetchEvents = async (params = {}, signal) => {
 };
 
 export const fetchEventById = async (eventId, signal) => {
-  const response = await api.get(`/events/${eventId}`, { signal });
+  const response = await api.get(`/events/${eventId}`, {
+    signal,
+    headers: { 'Cache-Control': 'no-cache' },
+  });
   return normalizeEvent(response.data?.data?.event);
 };
 

@@ -63,7 +63,7 @@ const registerUser = async ({ name, email, password, role = 'volunteer', organiz
       phone: phone ? phone.trim() : '',
       address: (address || 'Address pending update').trim(),
       website: website ? website.trim() : '',
-      verificationStatus: 'pending',
+      verificationStatus: 'verified',
     });
   }
 

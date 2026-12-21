@@ -1,44 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { DEMO_ACCOUNTS } from '../data/mockData';
 import { fetchCurrentUser, logoutUser } from '../services/authService';
 
 const AuthContext = createContext(null);
-
-const DEMO_STORAGE_KEY = 'volunteerhub_demo_user';
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const persistDemoUser = useCallback((userData) => {
-    try {
-      if (userData) {
-        localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(userData));
-      } else {
-        localStorage.removeItem(DEMO_STORAGE_KEY);
-      }
-    } catch {
-      // Ignore storage errors
+  const setAuthenticatedUser = useCallback((apiUser, organization = null) => {
+    if (!apiUser) {
+      setUser(null);
+      return null;
     }
+    const normalizedUser = {
+      ...apiUser,
+      ...(organization ? { organizationId: organization._id, organization } : {}),
+    };
+    setUser(normalizedUser);
+    return normalizedUser;
   }, []);
-
-  const setAuthenticatedUser = useCallback(
-    (apiUser, organization = null) => {
-      if (!apiUser) {
-        setUser(null);
-        return null;
-      }
-      persistDemoUser(null);
-      const normalizedUser = {
-        ...apiUser,
-        isDemo: false,
-        ...(organization ? { organizationId: organization._id, organization } : {}),
-      };
-      setUser(normalizedUser);
-      return normalizedUser;
-    },
-    [persistDemoUser]
-  );
 
   // Restore session from backend HttpOnly cookie on initial load / page refresh
   useEffect(() => {
@@ -52,18 +32,12 @@ export const AuthProvider = ({ children }) => {
         const apiOrg = res?.data?.organization || null;
         if (apiUser) {
           setAuthenticatedUser(apiUser, apiOrg);
-          return;
+        } else {
+          setUser(null);
         }
       } catch {
-        // No valid backend cookie; check if an explicit demo session exists
-        try {
-          const savedDemo = localStorage.getItem(DEMO_STORAGE_KEY);
-          if (active && savedDemo) {
-            setUser(JSON.parse(savedDemo));
-            return;
-          }
-        } catch {
-          // Ignore storage errors
+        if (active) {
+          setUser(null);
         }
       } finally {
         if (active) {
@@ -76,7 +50,6 @@ export const AuthProvider = ({ children }) => {
 
     const handleUnauthorized = () => {
       setUser(null);
-      persistDemoUser(null);
     };
 
     window.addEventListener('volunteerhub:unauthorized', handleUnauthorized);
@@ -84,35 +57,19 @@ export const AuthProvider = ({ children }) => {
       active = false;
       window.removeEventListener('volunteerhub:unauthorized', handleUnauthorized);
     };
-  }, [persistDemoUser, setAuthenticatedUser]);
-
-  const loginWithDemoRole = (role) => {
-    const matched = DEMO_ACCOUNTS.find((acc) => acc.role === role);
-    if (!matched) {
-      return { success: false, message: 'Demo account not found.' };
-    }
-    const demoUser = { ...matched, isDemo: true };
-    persistDemoUser(demoUser);
-    setUser(demoUser);
-    return { success: true, user: demoUser };
-  };
+  }, [setAuthenticatedUser]);
 
   const updateCurrentUser = (updates) => {
     if (!user) return;
-    const updated = { ...user, ...updates };
-    if (user.isDemo) {
-      persistDemoUser(updated);
-    }
-    setUser(updated);
+    setUser({ ...user, ...updates });
   };
 
   const logout = async () => {
     try {
       await logoutUser();
     } catch {
-      // Ignore network errors if logging out from offline demo mode
+      // Clear local session state even if network request fails
     } finally {
-      persistDemoUser(null);
       setUser(null);
     }
   };
@@ -123,7 +80,6 @@ export const AuthProvider = ({ children }) => {
         user,
         isLoading,
         isAuthenticated: Boolean(user),
-        loginWithDemoRole,
         setAuthenticatedUser,
         updateCurrentUser,
         logout,

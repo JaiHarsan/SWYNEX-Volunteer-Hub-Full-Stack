@@ -69,7 +69,7 @@ const Navbar = () => {
                 Sign In
               </Link>
               <Link to="/register" className="btn-primary py-2">
-                Get Started
+                Sign Up
               </Link>
             </>
           )}
@@ -136,7 +136,7 @@ const Navbar = () => {
                   onClick={() => setMobileOpen(false)}
                   className="btn-primary w-full"
                 >
-                  Get Started
+                  Sign Up
                 </Link>
               </>
             )}

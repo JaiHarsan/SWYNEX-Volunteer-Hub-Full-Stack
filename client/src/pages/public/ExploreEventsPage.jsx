@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Search, Filter, CalendarX, Loader2, RefreshCw } from 'lucide-react';
-import { EVENT_CATEGORIES } from '../../data/mockData';
+import { EVENT_CATEGORIES } from '../../utils/constants';
 import { fetchEvents } from '../../services/eventService';
 import { extractApiError } from '../../services/api';
 import EventCard from '../../components/events/EventCard';

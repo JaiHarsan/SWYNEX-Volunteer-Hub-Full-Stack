@@ -26,14 +26,14 @@ describe('VolunteerHub API — Auth & Event MongoDB Persistence', () => {
       if (env.mongodbUri && env.mongodbUri.startsWith('mongodb+srv://')) {
         dns.setServers(['8.8.8.8', '1.1.1.1']);
       }
-      await mongoose.connect(env.mongodbUri, { serverSelectionTimeoutMS: 5000 });
+      await mongoose.connect(env.mongodbUri, { serverSelectionTimeoutMS: 12000 });
       dbConnected = mongoose.connection.readyState === 1;
     } catch (err) {
       dbConnected = false;
       await disconnectDB();
       console.warn(`[DB Test Notice] MongoDB Atlas unreachable (check IP whitelist): ${err.message}`);
     }
-  }, 15000);
+  }, 20000);
 
   afterAll(async () => {
     if (dbConnected) {
@@ -80,6 +80,9 @@ describe('VolunteerHub API — Auth & Event MongoDB Persistence', () => {
     });
     expect(r2.status).toBe(201);
     unverifiedOrgCookie = r2.headers['set-cookie'];
+    await Organization.findByIdAndUpdate(r2.body.data.organization._id, {
+      verificationStatus: 'pending',
+    });
 
     const r3 = await request(app).post('/api/auth/register').send({
       name: 'Other Org Owner',
