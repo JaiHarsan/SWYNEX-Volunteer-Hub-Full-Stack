@@ -149,11 +149,22 @@ Rate-limited (`30` requests per 15 minutes on `/register` and `/login`) and uses
 
 ---
 
-## 4. Starter & Planned Endpoints
+## 4. Event Registrations (`/api/registrations`) — **Implemented**
+
+| Method | Endpoint | Status | Auth / Role | Purpose |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/registrations` | Implemented | `volunteer` | Register for a published event (`{ "eventId": "...", "notes": "..." }`); atomically enforces capacity |
+| `GET` | `/api/registrations/my` | Implemented | `volunteer` | List authenticated volunteer's registrations |
+| `GET` | `/api/registrations/organization` | Implemented | `organization` | List registrations for the organization's events |
+| `GET` | `/api/registrations/:id` | Implemented | `volunteer`, `organization`, `admin` | Get single registration with ownership/role check |
+| `DELETE` | `/api/registrations/:id` | Implemented | `volunteer` | Cancel own registration and decrement event `registrationCount` |
+| `PATCH` | `/api/registrations/:id/cancel` | Implemented | `volunteer` | Alias to cancel own registration |
+| `PATCH` | `/api/registrations/:id/status` | Implemented | `organization` | Approve or reject a registration (`{ "status": "approved" \| "rejected" }`) |
+
+## 5. Starter & Planned Endpoints
 
 - **Users (`/api/users`)**: `GET /profile`, `PUT /profile`, `GET /registrations` — **Starter (`501`)**
 - **Organizations (`/api/organizations`)**: `POST /`, `GET /profile`, `PUT /profile`, `GET /dashboard` — **Starter (`501`)**
-- **Registrations (`/api/registrations`)**: `POST /`, `GET /my`, `PATCH /:id/cancel`, `PATCH /:id/status` — **Starter (`501`)**
 - **Admin (`/api/admin`)**: `GET /dashboard`, `GET /users`, `GET /organizations`, `GET /events`, `PATCH /organizations/:id/verify`, `PATCH /users/:id/status` — **Starter (`501`)**
 - **Reports (`/api/admin/reports`)**: **Planned**
 

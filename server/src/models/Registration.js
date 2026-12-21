@@ -22,6 +22,12 @@ const registrationSchema = new mongoose.Schema(
       enum: ['not-marked', 'attended', 'absent'],
       default: 'not-marked',
     },
+    notes: {
+      type: String,
+      trim: true,
+      maxlength: [500, 'Notes cannot exceed 500 characters'],
+      default: '',
+    },
   },
   {
     timestamps: {

@@ -491,6 +491,17 @@ The backend exposes REST API endpoints under:
 | PUT | `/api/events/:id` | Update an event |
 | DELETE | `/api/events/:id` | Delete an event |
 
+### Event Registration APIs
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/registrations` | Register authenticated volunteer for an event |
+| GET | `/api/registrations/my` | Retrieve logged-in volunteer's registrations |
+| GET | `/api/registrations/organization` | Retrieve registrations for organization's events |
+| GET | `/api/registrations/:id` | Retrieve an individual registration (authorized owner/org/admin) |
+| DELETE | `/api/registrations/:id` | Cancel volunteer registration and free event capacity |
+| PATCH | `/api/registrations/:id/status` | Approve or reject a registration (organization owner) |
+
 ### API Request Examples
 
 **Retrieve Events**
@@ -703,14 +714,14 @@ This project was developed through the SWYNEX Technologies Full Stack Developmen
 - Connected organization event management pages.
 - Integrated administrative event management.
 - Added frontend loading and error handling.
+- Implemented complete volunteer event registration, cancellation, history, and capacity tracking (`EventDetailsPage`, `VolunteerDashboardPage`, `MyRegistrationsPage`, `RegistrationHistoryPage`, `RegistrationDetailsPage`, `EventRegistrationsPage`, `VolunteerManagementPage`, `OrganizationDashboardPage`).
 
 ### Remaining Development
 
-The following advanced features are not yet fully implemented:
+The following advanced features are not yet fully implemented (`501 Not Implemented`):
 
-- Complete volunteer registration management.
 - User profile editing and management.
-- Organization verification management.
+- Organization verification and profile editing.
 - Full administrator user management.
 - Administrative reporting and analytics.
 - Complete production deployment.

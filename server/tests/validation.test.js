@@ -116,4 +116,28 @@ describe('VolunteerHub API — Health, Validation & Auth Middleware', () => {
       .set('Authorization', `Bearer ${orgToken}`);
     expect(res.status).toBe(400);
   });
+
+  test('POST /api/registrations rejects unauthenticated requests with 401', async () => {
+    const res = await request(app).post('/api/registrations').send({
+      eventId: '507f1f77bcf86cd799439011',
+    });
+    expect(res.status).toBe(401);
+  });
+
+  test('POST /api/registrations rejects non-volunteer role with 403', async () => {
+    const res = await request(app)
+      .post('/api/registrations')
+      .set('Authorization', `Bearer ${orgToken}`)
+      .send({ eventId: '507f1f77bcf86cd799439011' });
+    expect(res.status).toBe(403);
+  });
+
+  test('POST /api/registrations rejects invalid eventId with 400', async () => {
+    const res = await request(app)
+      .post('/api/registrations')
+      .set('Authorization', `Bearer ${volunteerToken}`)
+      .send({ eventId: 'not-a-valid-object-id' });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('Validation failed');
+  });
 });
