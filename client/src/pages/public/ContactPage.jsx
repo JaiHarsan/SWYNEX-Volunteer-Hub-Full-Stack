@@ -40,7 +40,7 @@ const ContactPage = () => {
               <MapPin className="h-5 w-5 text-coral shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <p className="text-sm font-semibold text-navy">Project Organization</p>
-                <p className="text-sm text-ink-secondary">SWYNEX Technologies Internship Program</p>
+                <p className="text-sm text-ink-secondary">SWYNEX Technologies</p>
               </div>
             </div>
           </div>
