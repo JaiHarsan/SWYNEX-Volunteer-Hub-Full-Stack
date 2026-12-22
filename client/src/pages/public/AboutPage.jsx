@@ -5,9 +5,6 @@ const AboutPage = () => {
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="card-surface p-8 sm:p-10">
-        <span className="inline-flex rounded-full bg-coral-soft border border-coral/30 px-3 py-1 text-xs font-semibold text-coral">
-          SWYNEX Technologies Internship – Task 1
-        </span>
         <h1 className="mt-4 text-3xl font-bold text-navy">About VolunteerHub</h1>
         <p className="mt-4 text-base text-ink-secondary leading-relaxed">
           VolunteerHub is a community volunteer coordination platform designed to bridge the gap
