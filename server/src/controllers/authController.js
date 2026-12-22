@@ -36,11 +36,8 @@ const login = asyncHandler(async (req, res) => {
 });
 
 const logout = (req, res) => {
-  res.clearCookie(env.cookieName, {
-    httpOnly: true,
-    secure: env.nodeEnv === 'production',
-    sameSite: 'lax',
-  });
+  const { maxAge, ...clearOptions } = getCookieOptions();
+  res.clearCookie(env.cookieName, clearOptions);
 
   res.status(200).json({
     success: true,

@@ -35,8 +35,11 @@ export const AuthProvider = ({ children }) => {
         } else {
           setUser(null);
         }
-      } catch {
-        if (active) {
+      } catch (err) {
+        if (!active) return;
+        const status = err?.response?.status;
+        // Only clear an existing session on genuine 401/403; preserve state on transient network/cold-start errors
+        if (status === 401 || status === 403) {
           setUser(null);
         }
       } finally {

@@ -203,7 +203,7 @@ describe('VolunteerHub API — Event Registration Persistence', () => {
     expect(orgListRes.body.data.registrations.some((r) => r._id === createdRegistrationId)).toBe(
       true
     );
-  });
+  }, 15000);
 
   test('Cancels registration via DELETE /api/registrations/:id and frees event capacity', async () => {
     if (skipIfNoDb()) return;

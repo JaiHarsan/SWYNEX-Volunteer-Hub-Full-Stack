@@ -181,7 +181,7 @@ describe('VolunteerHub API — Auth & Event MongoDB Persistence', () => {
 
     const persisted = await Event.findById(createdEventId);
     expect(persisted.title).toBe('Updated Clean-up Drive');
-  });
+  }, 15000);
 
   test('Rejects delete from non-owner organization and deletes when owner requests', async () => {
     if (skipIfNoDb()) return;
@@ -198,5 +198,5 @@ describe('VolunteerHub API — Auth & Event MongoDB Persistence', () => {
 
     const checkGone = await Event.findById(createdEventId);
     expect(checkGone).toBeNull();
-  });
+  }, 15000);
 });

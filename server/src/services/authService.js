@@ -31,12 +31,16 @@ const sanitizeUser = (userDoc) => ({
   createdAt: userDoc.createdAt,
 });
 
-const getCookieOptions = () => ({
-  httpOnly: true,
-  secure: env.nodeEnv === 'production',
-  sameSite: 'lax',
-  maxAge: 7 * 24 * 60 * 60 * 1000,
-});
+const getCookieOptions = () => {
+  const isProduction = env.nodeEnv === 'production';
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path: '/',
+  };
+};
 
 const registerUser = async ({ name, email, password, role = 'volunteer', organizationName, address, description, phone, website }) => {
   const normalizedEmail = email.trim().toLowerCase();
